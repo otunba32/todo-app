@@ -6,5 +6,5 @@ export interface Todo {
   title: string;
   completed: boolean;
   dueDate?: string;
-  prioirity?: Taskpriority;  
+  priority?: Taskpriority;
 }
