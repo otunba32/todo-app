@@ -1,9 +1,6 @@
-// "use client";
+"use client";
 
-
-import {
-  CheckCircleOutlined,
-} from "@ant-design/icons";
+import { CheckCircleOutlined } from "@ant-design/icons";
 
 export default function Header() {
   return (
@@ -14,9 +11,7 @@ export default function Header() {
         </span>
         <h1 className="text-xl font-bold">TodoApp</h1>
       </div>
-      <div className="flex items-center gap-8 ">
-      
-      </div>
+      <div className="flex items-center gap-8 "></div>
     </header>
   );
 }

@@ -1,5 +1,5 @@
 export type Taskpriority = "low" | "medium" | "high";
-export type TaskStatus = "0verdue" | "today" | "upcoming" | "completed";
+export type TaskStatus = "Overdue" | "today" | "upcoming" | "completed";
 
 export interface Todo {
   id: string;
@@ -7,4 +7,5 @@ export interface Todo {
   completed: boolean;
   dueDate?: string;
   priority?: Taskpriority;
+  status: TaskStatus
 }

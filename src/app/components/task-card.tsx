@@ -1,17 +1,19 @@
-"use client"
+"use client";
 
-import type { Todo } from "@/app/types/todo"
+import type { Todo } from "@/app/types/todo";
+import { Button } from "antd";
+import { MoreOutlined } from "@ant-design/icons";
 
 interface TaskCardProps {
-  task: Todo
-  onToggle: (taskId: string) => void
-  borderColor?: string
+  task: Todo;
+  onToggle: (taskId: string) => void;
+  borderColor?: string;
 }
-
 
 const priorityStyles: Record<string, string> = {
   high: "bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300",
-  medium: "bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300",
+  medium:
+    "bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300",
   low: "bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300",
 };
 
@@ -26,8 +28,18 @@ function PriorityBadge({ priority }: { priority: string }) {
   );
 }
 
-export default function TaskCard({ task, onToggle, borderColor }: TaskCardProps) {
-  const { id, title, completed, dueDate, priority = "low" } = { ...task, priority: task.priority ?? "low" };
+export default function TaskCard({
+  task,
+  onToggle,
+  borderColor,
+}: TaskCardProps) {
+  const {
+    id,
+    title,
+    completed,
+    dueDate,
+    priority = "low",
+  } = { ...task, priority: task.priority ?? "low" };
   const borderClass = borderColor || "border-slate-200 dark:border-slate-800";
   const completedClass = completed ? "opacity-60" : "";
 
@@ -44,10 +56,17 @@ export default function TaskCard({ task, onToggle, borderColor }: TaskCardProps)
           onChange={() => onToggle(id)}
           aria-label={completed ? "Mark as incomplete" : "Mark as complete"}
         />
-        <label htmlFor={`task-checkbox-${id}`} className="cursor-pointer select-none">
-          <p className={`font-medium ${completed ? "line-through" : ""}`}>{title}</p>
+        <label
+          htmlFor={`task-checkbox-${id}`}
+          className="cursor-pointer select-none"
+        >
+          <p className={`font-medium ${completed ? "line-through" : ""}`}>
+            {title}
+          </p>
           <p
-            className={`text-sm text-text-muted-light dark:text-text-muted-dark ${completed ? "line-through" : ""}`}
+            className={`text-sm text-text-muted-light dark:text-text-muted-dark ${
+              completed ? "line-through" : ""
+            }`}
           >
             {completed ? "Completed" : `Due ${dueDate}`}
           </p>
@@ -61,12 +80,17 @@ export default function TaskCard({ task, onToggle, borderColor }: TaskCardProps)
         ) : (
           <PriorityBadge priority={priority} />
         )}
-        <button
-          className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-text-muted-light dark:text-text-muted-dark"
-          aria-label="More options"
-        >
-          <span className="material-symbols-outlined text-sm">more_vert</span>
-        </button>
+        <Button type="text" shape="circle" />
+        <Button
+          type="text"
+          shape="circle"
+          icon={
+            <span className="material-symbols-outlined text-sm">
+              <MoreOutlined />
+            </span>
+          }
+        />
+        
       </div>
     </div>
   );
