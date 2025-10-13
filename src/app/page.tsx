@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Input, Select, Button, Space } from "antd"
+import { Input, Button, Space, Modal, Form, DatePicker, Select } from "antd"
 import { SearchOutlined, PlusCircleOutlined } from "@ant-design/icons"
 import Header from "@/app/components/header"
 import TaskSection from "@/app/components/task-section"
@@ -9,6 +9,7 @@ import { useSelector, useDispatch } from "react-redux"
 import { RootState, AppDispatch } from "@/app/store"
 import { toggleTodo, addTodo } from "@/app/store/todoSlice"
 import type { TaskStatus, Taskpriority, Todo } from "@/app/types/todo"
+import dayjs from "dayjs"
 
 const initialTasks: Todo[] = [
   {
@@ -67,11 +68,12 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all")
   const [priorityFilter, setPriorityFilter] = useState<Taskpriority | "all">("all")
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [form] = Form.useForm()
 
-  
   useEffect(() => {
     if (tasks.length === 0) {
-      initialTasks.forEach(task => dispatch(addTodo(task)))
+      initialTasks.forEach((task) => dispatch(addTodo(task)))
     }
   }, [dispatch, tasks.length])
 
@@ -90,6 +92,22 @@ export default function Home() {
   const todayCount = filteredTasks.filter((t) => t.status === "today").length
   const upcomingCount = filteredTasks.filter((t) => t.status === "upcoming").length
 
+  const handleAddTask = () => {
+    form.validateFields().then((values) => {
+      const newTask: Todo = {
+        id: Date.now().toString(),
+        title: values.title,
+        dueDate: dayjs(values.dueDate).format("MMM D, YYYY"),
+        priority: values.priority,
+        status: values.status,
+        completed: false,
+      }
+      dispatch(addTodo(newTask))
+      form.resetFields()
+      setIsModalOpen(false)
+    })
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />
@@ -100,7 +118,12 @@ export default function Home() {
               <h2 className="text-3xl font-bold tracking-tight">My Tasks</h2>
               <p className="text-gray-500">{"Here's what you've got on your plate."}</p>
             </div>
-            <Button type="primary" size="large" icon={<PlusCircleOutlined />}>
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusCircleOutlined />}
+              onClick={() => setIsModalOpen(true)}
+            >
               Add New Task
             </Button>
           </div>
@@ -122,7 +145,7 @@ export default function Home() {
                 style={{ width: 150 }}
                 options={[
                   { value: "all", label: "All Status" },
-                  { value: "overdue", label: "Overdue" },
+                  { value: "Overdue", label: "Overdue" },
                   { value: "today", label: "Today" },
                   { value: "upcoming", label: "Upcoming" },
                 ]}
@@ -171,6 +194,60 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      <Modal
+        title="Add New Task"
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        onOk={handleAddTask}
+        okText="Add Task"
+      >
+        <Form layout="vertical" form={form}>
+          <Form.Item
+            name="title"
+            label="Task Title"
+            rules={[{ required: true, message: "Please enter the task title" }]}
+          >
+            <Input placeholder="Enter task title" />
+          </Form.Item>
+
+          <Form.Item
+            name="dueDate"
+            label="Due Date"
+            rules={[{ required: true, message: "Please select a due date" }]}
+          >
+            <DatePicker style={{ width: "100%" }} />
+          </Form.Item>
+
+          <Form.Item
+            name="priority"
+            label="Priority"
+            rules={[{ required: true, message: "Please select a priority" }]}
+          >
+            <Select
+              options={[
+                { value: "high", label: "High" },
+                { value: "medium", label: "Medium" },
+                { value: "low", label: "Low" },
+              ]}
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="status"
+            label="Status"
+            rules={[{ required: true, message: "Please select a status" }]}
+          >
+            <Select
+              options={[
+                { value: "Overdue", label: "Overdue" },
+                { value: "today", label: "Today" },
+                { value: "upcoming", label: "Upcoming" },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   )
 }
