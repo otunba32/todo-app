@@ -11,10 +11,12 @@ interface TaskSectionProps {
   count: number
   tasks: Todo[]
   onToggleTask: (taskId: string) => void
+  onEditTask: (task: Todo) => void
+  onDeleteTask: (taskId: string) => void
   borderColor?: string
 }
 
-export default function TaskSection({ title, icon, iconColor, count, tasks, onToggleTask }: TaskSectionProps) {
+export default function TaskSection({ title, icon, iconColor, count, tasks, onToggleTask, onEditTask, onDeleteTask }: TaskSectionProps) {
   if (tasks.length === 0) return null
 
   return (
@@ -25,7 +27,7 @@ export default function TaskSection({ title, icon, iconColor, count, tasks, onTo
       </h3>
       <Space direction="vertical" size="middle" style={{ display: "flex" }}>
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} onToggle={onToggleTask} />
+          <TaskCard key={task.id} task={task} onToggle={onToggleTask} onDelete={onDeleteTask} onEdit={onEditTask} />
         ))}
       </Space>
     </div>

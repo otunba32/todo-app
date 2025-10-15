@@ -7,7 +7,7 @@ import Header from "@/app/components/header"
 import TaskSection from "@/app/components/task-section"
 import { useSelector, useDispatch } from "react-redux"
 import { RootState, AppDispatch } from "@/app/store"
-import { toggleTodo, addTodo } from "@/app/store/todoSlice"
+import { toggleTodo, addTodo, deleteTodo, updateTodo } from "@/app/store/todoSlice"
 import type { TaskStatus, Taskpriority, Todo } from "@/app/types/todo"
 import dayjs from "dayjs"
 
@@ -75,10 +75,17 @@ export default function Home() {
     if (tasks.length === 0) {
       initialTasks.forEach((task) => dispatch(addTodo(task)))
     }
-  }, [dispatch, tasks.length])
+  }, [dispatch])
 
   const toggleTaskCompletion = (taskId: string) => {
     dispatch(toggleTodo(taskId))
+  }
+  const toggleDeleteTodo = (taskId: string) => {
+    console.log("Dispatching delete for:", taskId)
+    dispatch(deleteTodo(taskId))
+  }
+  const toggleEditTodo = (updatedTask: Todo) => {
+    dispatch(updateTodo({ id: updatedTask.id, updates: updatedTask }))
   }
 
   const filteredTasks = tasks.filter((task) => {
@@ -173,6 +180,8 @@ export default function Home() {
               count={overdueCount}
               tasks={filteredTasks.filter((t) => t.status === "Overdue")}
               onToggleTask={toggleTaskCompletion}
+              onEditTask={toggleEditTodo}
+              onDeleteTask={toggleDeleteTodo}
               borderColor="border-red-500/50"
             />
             <TaskSection
@@ -182,6 +191,8 @@ export default function Home() {
               count={todayCount}
               tasks={filteredTasks.filter((t) => t.status === "today")}
               onToggleTask={toggleTaskCompletion}
+              onEditTask={toggleEditTodo}
+              onDeleteTask={toggleDeleteTodo}
             />
             <TaskSection
               title="Upcoming"
@@ -190,6 +201,8 @@ export default function Home() {
               count={upcomingCount}
               tasks={filteredTasks.filter((t) => t.status === "upcoming")}
               onToggleTask={toggleTaskCompletion}
+              onEditTask={toggleEditTodo}
+              onDeleteTask={toggleDeleteTodo}
             />
           </div>
         </div>
