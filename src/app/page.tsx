@@ -75,7 +75,7 @@ export default function Home() {
     if (tasks.length === 0) {
       initialTasks.forEach((task) => dispatch(addTodo(task)))
     }
-  }, [dispatch])
+  }, [dispatch, tasks.length])
 
   const toggleTaskCompletion = (taskId: string) => {
     dispatch(toggleTodo(taskId))
