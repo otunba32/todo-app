@@ -1,123 +1,138 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Input, Button, Space, Modal, Form, DatePicker, Select } from "antd"
+import dayjs from "dayjs"
+
+import type { Dayjs } from "dayjs"
+import { useState } from "react"
+import { Input, Button, Modal, Form, Select, DatePicker, Space, message } from "antd"
 import { SearchOutlined, PlusCircleOutlined } from "@ant-design/icons"
 import Header from "@/app/components/header"
 import TaskSection from "@/app/components/task-section"
-import { useSelector, useDispatch } from "react-redux"
-import { RootState, AppDispatch } from "@/app/store"
-import { toggleTodo, addTodo, deleteTodo, updateTodo } from "@/app/store/todoSlice"
+import ProtectedRoute from "@/app/components/protected-route"
+import { useFirebaseAuth } from "@/app/hooks/useFirebaseAuth"
+import { useFirestoreTasks } from "@/app/hooks/useFirestoreTask"
+import { createTask, updateTask } from "@/app/lib/firestore-service"
 import type { TaskStatus, Taskpriority, Todo } from "@/app/types/todo"
-import dayjs from "dayjs"
 
-const initialTasks: Todo[] = [
-  {
-    id: "1",
-    title: "Finalize project proposal",
-    dueDate: "Yesterday",
-    priority: "high",
-    status: "Overdue",
-    completed: false,
-  },
-  {
-    id: "2",
-    title: "Client follow-up",
-    dueDate: "2 days ago",
-    priority: "medium",
-    status: "Overdue",
-    completed: false,
-  },
-  {
-    id: "3",
-    title: "Design team sync",
-    dueDate: "Today at 11:00 AM",
-    priority: "high",
-    status: "today",
-    completed: false,
-  },
-  {
-    id: "4",
-    title: "Submit expense report",
-    dueDate: "End of Day",
-    priority: "low",
-    status: "today",
-    completed: false,
-  },
-  {
-    id: "5",
-    title: "Pick up groceries",
-    dueDate: "Completed",
-    priority: "low",
-    status: "today",
-    completed: true,
-  },
-  {
-    id: "6",
-    title: "Prepare for Q3 planning meeting",
-    dueDate: "Tomorrow",
-    priority: "medium",
-    status: "upcoming",
-    completed: false,
-  },
-]
 
-export default function Home() {
-  const dispatch = useDispatch<AppDispatch>()
-  const tasks = useSelector((state: RootState) => state.todos.todos)
+function HomeContent() {
+  const { user } = useFirebaseAuth()
+  const { tasks, loading } = useFirestoreTasks(user?.uid || null)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all")
   const [priorityFilter, setPriorityFilter] = useState<Taskpriority | "all">("all")
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<Todo | null>(null)
   const [form] = Form.useForm()
+  const [editForm] = Form.useForm()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  useEffect(() => {
-    if (tasks.length === 0) {
-      initialTasks.forEach((task) => dispatch(addTodo(task)))
+  const handleAddTask = () => {
+    setIsModalOpen(true)
+  }
+
+  const handleEditTask = (task: Todo) => {
+    setEditingTask(task)
+    editForm.setFieldsValue({
+      title: task.title,
+      dueDate: task.dueDate ? dayjs(task.dueDate) : undefined,
+      priority: task.priority,
+      status: task.status,
+    })
+    setIsEditModalOpen(true)
+  }
+
+  const handleModalOk = async () => {
+    try {
+      const values = await form.validateFields()
+      if (!user) {
+        message.error("User not authenticated")
+        return
+      }
+
+      setIsSubmitting(true)
+      const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
+
+      await createTask(user.uid, {
+        title: values.title,
+        completed: false,
+        dueDate,
+        priority: values.priority || "medium",
+        status: values.status || "upcoming",
+      })
+
+      message.success("Task created successfully")
+      form.resetFields()
+      setIsModalOpen(false)
+    } catch (error) {
+      console.log("[v0] Form validation or submission failed:", error)
+      message.error("Failed to create task")
+    } finally {
+      setIsSubmitting(false)
     }
-  }, [dispatch, tasks.length])
-
-  const toggleTaskCompletion = (taskId: string) => {
-    dispatch(toggleTodo(taskId))
-  }
-  const toggleDeleteTodo = (taskId: string) => {
-    console.log("Dispatching delete for:", taskId)
-    dispatch(deleteTodo(taskId))
-  }
-  const toggleEditTodo = (updatedTask: Todo) => {
-    dispatch(updateTodo({ id: updatedTask.id, updates: updatedTask }))
   }
 
-  const filteredTasks = tasks.filter((task) => {
-    const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === "all" || task.status === statusFilter
-    const matchesPriority = priorityFilter === "all" || task.priority === priorityFilter
+  const handleEditModalOk = async () => {
+    try {
+      const values = await editForm.validateFields()
+      if (!editingTask) {
+        message.error("No task selected for editing")
+        return
+      }
+
+      setIsSubmitting(true)
+      const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
+
+      await updateTask(editingTask.id, {
+        title: values.title,
+        dueDate,
+        priority: values.priority,
+        status: values.status,
+      })
+
+      message.success("Task updated successfully")
+      editForm.resetFields()
+      setIsEditModalOpen(false)
+      setEditingTask(null)
+    } catch (error) {
+      console.log("[v0] Edit form validation or submission failed:", error)
+      message.error("Failed to update task")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleModalCancel = () => {
+    setIsModalOpen(false)
+    form.resetFields()
+  }
+
+  const handleEditModalCancel = () => {
+    setIsEditModalOpen(false)
+    editForm.resetFields()
+    setEditingTask(null)
+  }
+
+  const filteredTodos = tasks.filter((todo) => {
+    const matchesSearch = todo.title.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesStatus = statusFilter === "all" || todo.status === statusFilter
+    const matchesPriority = priorityFilter === "all" || todo.priority === priorityFilter
     return matchesSearch && matchesStatus && matchesPriority
   })
 
-  const overdueCount = filteredTasks.filter((t) => t.status === "Overdue").length
-  const todayCount = filteredTasks.filter((t) => t.status === "today").length
-  const upcomingCount = filteredTasks.filter((t) => t.status === "upcoming").length
+  const overdueTasks = filteredTodos.filter((t) => t.status === "Overdue")
+  const todayTasks = filteredTodos.filter((t) => t.status === "today")
+  const upcomingTasks = filteredTodos.filter((t) => t.status === "upcoming")
+  const completedTasks = filteredTodos.filter((t) => t.status === "completed")
 
-  const handleAddTask = () => {
-    form.validateFields().then((values) => {
-      const newTask: Todo = {
-        id: Date.now().toString(),
-        title: values.title,
-        dueDate: dayjs(values.dueDate).format("MMM D, YYYY"),
-        priority: values.priority,
-        status: values.status,
-        completed: false,
-      }
-      dispatch(addTodo(newTask))
-      form.resetFields()
-      setIsModalOpen(false)
-    })
-  }
+  const overdueCount = overdueTasks.length
+  const todayCount = todayTasks.length
+  const upcomingCount = upcomingTasks.length
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <Header />
+    <div className="flex min-h-screen w-full flex-col bg-gray-50 dark:bg-gray-950">
+      <Header onAddTask={handleAddTask} />
       <main className="flex-1 p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
@@ -129,7 +144,8 @@ export default function Home() {
               type="primary"
               size="large"
               icon={<PlusCircleOutlined />}
-              onClick={() => setIsModalOpen(true)}
+              onClick={handleAddTask}
+              className="hidden sm:flex"
             >
               Add New Task
             </Button>
@@ -178,31 +194,33 @@ export default function Home() {
               icon="schedule"
               iconColor="text-red-500"
               count={overdueCount}
-              tasks={filteredTasks.filter((t) => t.status === "Overdue")}
-              onToggleTask={toggleTaskCompletion}
-              onEditTask={toggleEditTodo}
-              onDeleteTask={toggleDeleteTodo}
+              tasks={overdueTasks}
               borderColor="border-red-500/50"
+              onEditTask={handleEditTask}
             />
             <TaskSection
               title="Today"
               icon="today"
               iconColor="text-blue-500"
               count={todayCount}
-              tasks={filteredTasks.filter((t) => t.status === "today")}
-              onToggleTask={toggleTaskCompletion}
-              onEditTask={toggleEditTodo}
-              onDeleteTask={toggleDeleteTodo}
+              tasks={todayTasks}
+              onEditTask={handleEditTask}
             />
             <TaskSection
               title="Upcoming"
               icon="event_upcoming"
               iconColor="text-purple-500"
               count={upcomingCount}
-              tasks={filteredTasks.filter((t) => t.status === "upcoming")}
-              onToggleTask={toggleTaskCompletion}
-              onEditTask={toggleEditTodo}
-              onDeleteTask={toggleDeleteTodo}
+              tasks={upcomingTasks}
+              onEditTask={handleEditTask}
+            />
+            <TaskSection
+              title="Completed"
+              icon="check_circle"
+              iconColor="text-green-500"
+              count={completedTasks.length}
+              tasks={completedTasks}
+              onEditTask={handleEditTask}
             />
           </div>
         </div>
@@ -211,46 +229,29 @@ export default function Home() {
       <Modal
         title="Add New Task"
         open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
-        onOk={handleAddTask}
+        onOk={handleModalOk}
+        onCancel={handleModalCancel}
         okText="Add Task"
+        cancelText="Cancel"
+        confirmLoading={isSubmitting}
       >
-        <Form layout="vertical" form={form}>
-          <Form.Item
-            name="title"
-            label="Task Title"
-            rules={[{ required: true, message: "Please enter the task title" }]}
-          >
+        <Form form={form} layout="vertical" className="mt-4">
+          <Form.Item label="Task Title" name="title" rules={[{ required: true, message: "Please enter a task title" }]}>
             <Input placeholder="Enter task title" />
           </Form.Item>
-
-          <Form.Item
-            name="dueDate"
-            label="Due Date"
-            rules={[{ required: true, message: "Please select a due date" }]}
-          >
+          <Form.Item label="Due Date" name="dueDate">
             <DatePicker style={{ width: "100%" }} />
           </Form.Item>
-
-          <Form.Item
-            name="priority"
-            label="Priority"
-            rules={[{ required: true, message: "Please select a priority" }]}
-          >
+          <Form.Item label="Priority" name="priority" initialValue="medium">
             <Select
               options={[
-                { value: "high", label: "High" },
-                { value: "medium", label: "Medium" },
                 { value: "low", label: "Low" },
+                { value: "medium", label: "Medium" },
+                { value: "high", label: "High" },
               ]}
             />
           </Form.Item>
-
-          <Form.Item
-            name="status"
-            label="Status"
-            rules={[{ required: true, message: "Please select a status" }]}
-          >
+          <Form.Item label="Status" name="status" initialValue="upcoming">
             <Select
               options={[
                 { value: "Overdue", label: "Overdue" },
@@ -261,6 +262,52 @@ export default function Home() {
           </Form.Item>
         </Form>
       </Modal>
+
+      <Modal
+        title="Edit Task"
+        open={isEditModalOpen}
+        onOk={handleEditModalOk}
+        onCancel={handleEditModalCancel}
+        okText="Update Task"
+        cancelText="Cancel"
+        confirmLoading={isSubmitting}
+      >
+        <Form form={editForm} layout="vertical" className="mt-4">
+          <Form.Item label="Task Title" name="title" rules={[{ required: true, message: "Please enter a task title" }]}>
+            <Input placeholder="Enter task title" />
+          </Form.Item>
+          <Form.Item label="Due Date" name="dueDate">
+            <DatePicker style={{ width: "100%" }} />
+          </Form.Item>
+          <Form.Item label="Priority" name="priority">
+            <Select
+              options={[
+                { value: "low", label: "Low" },
+                { value: "medium", label: "Medium" },
+                { value: "high", label: "High" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item label="Status" name="status">
+            <Select
+              options={[
+                { value: "Overdue", label: "Overdue" },
+                { value: "today", label: "Today" },
+                { value: "upcoming", label: "Upcoming" },
+                { value: "completed", label: "Completed" },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
+  )
+}
+
+export default function Home() {
+  return (
+    <ProtectedRoute>
+      <HomeContent />
+    </ProtectedRoute>
   )
 }
