@@ -26,7 +26,7 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
       await toggleTaskCompletion(task.id, !task.completed)
       message.success(task.completed ? "Task marked as incomplete" : "Task marked as complete")
     } catch (error) {
-      console.error("[xx] Error toggling task:", error)
+      console.error("[v0] Error toggling task:", error)
       message.error("Failed to update task")
     }
   }
@@ -37,7 +37,7 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
       await deleteTask(task.id)
       message.success("Task deleted successfully")
     } catch (error) {
-      console.error("[xx] Error deleting task:", error)
+      console.error("[v0] Error deleting task:", error)
       message.error("Failed to delete task")
     } finally {
       setIsDeleting(false)
@@ -49,7 +49,7 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
       key: "edit",
       label: "Edit",
       icon: <EditOutlined />,
-      onClick: () => onEdit?.(task)
+      onClick: () => onEdit?.(task),
     },
     {
       key: "delete",
@@ -77,8 +77,10 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
         <div className="flex items-center gap-4 flex-1">
           <Checkbox checked={task.completed} onChange={handleToggle} />
           <div className="flex-1">
-            <p className={`font-medium ${task.completed ? "line-through text-gray-400" : ""}`}>{task.title}</p>
-            <p className={`text-sm text-gray-500 ${task.completed ? "line-through" : ""}`}>
+            <p className={`font-medium ${task.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
+              {task.title}
+            </p>
+            <p className={`text-sm text-muted-foreground ${task.completed ? "line-through" : ""}`}>
               {task.completed ? "Completed" : `Due ${task.dueDate || "No date"}`}
             </p>
           </div>

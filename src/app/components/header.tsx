@@ -9,7 +9,6 @@ import {
   BellOutlined,
   BulbOutlined,
   BulbFilled,
-  PlusOutlined,
   LogoutOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -24,37 +23,46 @@ export default function Header({ onAddTask }: HeaderProps) {
   const { user } = useFirebaseAuth();
   const [isDark, setIsDark] = useState(false);
 
+  // ✅ Initialize dark mode properly
   useEffect(() => {
-    const savedDarkMode = localStorage.getItem("darkMode") === "true"
-    const isDarkMode = document.documentElement.classList.contains("dark") || savedDarkMode
-    setIsDark(isDarkMode)
+    const savedMode = localStorage.getItem("darkMode") === "true";
+    if (savedMode) {
+      document.documentElement.classList.add("dark");
+      setIsDark(true);
+    } else {
+      document.documentElement.classList.remove("dark");
+      setIsDark(false);
+    }
 
+    // Observe changes to dark class
     const observer = new MutationObserver(() => {
-      const isDarkMode = document.documentElement.classList.contains("dark")
-      setIsDark(isDarkMode)
-    })
+      const mode = document.documentElement.classList.contains("dark");
+      setIsDark(mode);
+    });
 
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
-    })
+    });
 
-    return () => observer.disconnect()
+    return () => observer.disconnect();
   }, []);
 
+  // ✅ Toggle between modes
   const toggleDarkMode = () => {
-    const isDarkMode = document.documentElement.classList.contains("dark")
-    if (isDarkMode) {
-      document.documentElement.classList.remove("dark")
-      localStorage.setItem("darkMode", "false")
-      setIsDark(false)
+    const isCurrentlyDark = document.documentElement.classList.contains("dark");
+    if (isCurrentlyDark) {
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("darkMode", "false");
+      setIsDark(false);
     } else {
-      document.documentElement.classList.add("dark")
-      localStorage.setItem("darkMode", "true")
-      setIsDark(true)
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("darkMode", "true");
+      setIsDark(true);
     }
   };
 
+  // ✅ Logout handler
   const handleLogout = async () => {
     try {
       await signOut(auth);
@@ -73,11 +81,11 @@ export default function Header({ onAddTask }: HeaderProps) {
     }
   };
 
-  const userMenuItems = [
+  const userMenuItems: MenuProps["items"] = [
     {
       key: "profile",
       icon: <UserOutlined />,
-      label: "profile",
+      label: "Profile",
     },
     {
       type: "divider",
@@ -88,34 +96,46 @@ export default function Header({ onAddTask }: HeaderProps) {
       label: "Logout",
       danger: true,
     },
-  ] as MenuProps["items"];
+  ];
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-white/80 dark:bg-gray-900/80 backdrop-blur-md px-4 sm:px-6 md:px-8">
+    <header
+      className={`sticky top-0 z-10 flex h-16 items-center justify-between border-b backdrop-blur-md px-4 sm:px-6 md:px-8 transition-colors duration-300 
+        bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]`}
+    >
       <div className="flex items-center gap-3">
         <span className="material-symbols-outlined text-[#6366f1] text-3xl">
           check_circle
         </span>
         <h1 className="text-xl font-bold">TaskFlow</h1>
       </div>
+
       <div className="flex items-center gap-2">
-        {/* <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={onAddTask}
-          className="hidden sm:flex"
-        >
-          Add Task
-        </Button> */}
         <Badge count={3} size="small">
-          <Button type="text" shape="circle" icon={<BellOutlined style={{ fontSize: "25px" }}  />} />
+          <Button
+            type="text"
+            shape="circle"
+            icon={
+              <BellOutlined
+                style={{ fontSize: "22px", color: isDark ? "#fff" : "#000" }}
+              />
+            }
+          />
         </Badge>
+
         <Button
           type="text"
           shape="circle"
-          icon={isDark ? <BulbFilled style={{ fontSize: "25px" }} /> : <BulbOutlined style={{ fontSize: "25px" }} />}
+          icon={
+            isDark ? (
+              <BulbFilled style={{ fontSize: "22px", color: "#facc15" }} />
+            ) : (
+              <BulbOutlined style={{ fontSize: "22px", color: "#6366f1" }} />
+            )
+          }
           onClick={toggleDarkMode}
         />
+
         <Dropdown
           menu={{
             items: userMenuItems,
@@ -124,7 +144,10 @@ export default function Header({ onAddTask }: HeaderProps) {
           placement="bottomRight"
           arrow
         >
-          <span title={user?.displayName || "User"} className="cursor-pointer">
+          <span
+            title={user?.displayName || "User"}
+            className="cursor-pointer"
+          >
             <Avatar
               size="large"
               icon={<UserOutlined />}

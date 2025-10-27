@@ -1,8 +1,9 @@
 "use client"
 
-import dayjs from "dayjs"
+import React from "react"
 
-import type { Dayjs } from "dayjs"
+import dayjs, { Dayjs } from "dayjs"
+// import type { Dayjs } from "dayjs"
 import { useState } from "react"
 import { Input, Button, Modal, Form, Select, DatePicker, Space, message } from "antd"
 import { SearchOutlined, PlusCircleOutlined } from "@ant-design/icons"
@@ -12,21 +13,54 @@ import ProtectedRoute from "@/app/components/protected-route"
 import { useFirebaseAuth } from "@/app/hooks/useFirebaseAuth"
 import { useFirestoreTasks } from "@/app/hooks/useFirestoreTask"
 import { createTask, updateTask } from "@/app/lib/firestore-service"
+import { isTaskOverdue, isTaskToday, IsTaskUpcoming } from "@/app/lib/date-utils"
 import type { TaskStatus, Taskpriority, Todo } from "@/app/types/todo"
 
+function normalizeTaskStatus(dueDate: Dayjs): TaskStatus {
+  const date = dueDate.toDate()
+  const today = new Date()
+  const isOverdue = date < today
+  const isToday = date.toDateString() === today.toDateString()
+  const isUpcoming = date > today
+
+  if (isOverdue) return "Overdue"
+  if (isToday) return "today"
+  if (isUpcoming) return "upcoming"
+  return "upcoming"
+}
 
 function HomeContent() {
   const { user } = useFirebaseAuth()
   const { tasks, loading } = useFirestoreTasks(user?.uid || null)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all")
-  const [priorityFilter, setPriorityFilter] = useState<Taskpriority | "all">("all")
+  const [priorityFilter, setPriorityFilter] = useState<Taskpriority  | "all">("all")
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Todo | null>(null)
   const [form] = Form.useForm()
   const [editForm] = Form.useForm()
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const updateOverdueTasks = async () => {
+    for (const task of tasks) {
+      if (!task.completed && task.dueDate && task.status !== "completed") {
+        if (isTaskOverdue(task.dueDate, task.completed) && task.status !== "Overdue") {
+          await updateTask(task.id, { status: "Overdue" })
+        } else if (isTaskToday(task.dueDate, task.completed) && task.status !== "today") {
+          await updateTask(task.id, { status: "today" })
+        } else if (IsTaskUpcoming(task.dueDate, task.completed) && task.status !== "upcoming") {
+          await updateTask(task.id, { status: "upcoming" })
+        }
+      }
+    }
+  }
+
+  React.useEffect(() => {
+    if (tasks.length > 0) {
+      updateOverdueTasks()
+    }
+  }, [tasks])
 
   const handleAddTask = () => {
     setIsModalOpen(true)
@@ -52,21 +86,26 @@ function HomeContent() {
       }
 
       setIsSubmitting(true)
+       const dueDateObj = values.dueDate as Dayjs | undefined
       const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
+
+      const normalizedStatus = dueDateObj
+      ? normalizeTaskStatus(dueDateObj)
+      : values.status || "upcoming"
 
       await createTask(user.uid, {
         title: values.title,
         completed: false,
         dueDate,
         priority: values.priority || "medium",
-        status: values.status || "upcoming",
+        status: normalizedStatus,
       })
 
       message.success("Task created successfully")
       form.resetFields()
       setIsModalOpen(false)
     } catch (error) {
-      console.log("[v0] Form validation or submission failed:", error)
+      console.log("Form validation or submission failed:", error)
       message.error("Failed to create task")
     } finally {
       setIsSubmitting(false)
@@ -82,13 +121,18 @@ function HomeContent() {
       }
 
       setIsSubmitting(true)
-      const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
+      const dueDateObj = values.dueDate as Dayjs | undefined
+    const dueDate = dueDateObj ? dueDateObj.format("MMM DD, YYYY") : undefined
+
+      const normalizedStatus = dueDateObj
+      ? normalizeTaskStatus(dueDateObj)
+      : values.status || "upcoming"
 
       await updateTask(editingTask.id, {
         title: values.title,
         dueDate,
         priority: values.priority,
-        status: values.status,
+        status: normalizedStatus,
       })
 
       message.success("Task updated successfully")
@@ -96,7 +140,7 @@ function HomeContent() {
       setIsEditModalOpen(false)
       setEditingTask(null)
     } catch (error) {
-      console.log("[v0] Edit form validation or submission failed:", error)
+      console.log("Edit form validation or submission failed:", error)
       message.error("Failed to update task")
     } finally {
       setIsSubmitting(false)
