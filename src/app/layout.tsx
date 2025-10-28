@@ -27,16 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
-          rel="stylesheet"
-        />
-      </head>
-
-      {/* ✅ Add the script here so the dark mode is applied instantly */}
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50 dark:bg-gray-950 text-foreground transition-colors duration-300`}
-      >
+        {/* ✅ preload script to prevent flash of wrong theme */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -45,14 +36,25 @@ export default function RootLayout({
                   const darkMode = localStorage.getItem('darkMode');
                   if (darkMode === 'true') {
                     document.documentElement.classList.add('dark');
+                    document.documentElement.style.backgroundColor = '#0a0a0a';
                   } else {
                     document.documentElement.classList.remove('dark');
+                    document.documentElement.style.backgroundColor = '#fafafa';
                   }
                 } catch (_) {}
               })();
             `,
           }}
         />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+          rel="stylesheet"
+        />
+      </head>
+
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground transition-colors duration-300`}
+      >
         <ClientLayout>{children}</ClientLayout>
       </body>
     </html>

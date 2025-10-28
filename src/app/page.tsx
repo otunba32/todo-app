@@ -6,7 +6,7 @@ import dayjs, { Dayjs } from "dayjs"
 // import type { Dayjs } from "dayjs"
 import { useState } from "react"
 import { Input, Button, Modal, Form, Select, DatePicker, Space, message } from "antd"
-import { SearchOutlined, PlusCircleOutlined } from "@ant-design/icons"
+import { SearchOutlined, PlusCircleOutlined, FieldTimeOutlined, CarryOutOutlined, LoadingOutlined } from "@ant-design/icons"
 import Header from "@/app/components/header"
 import TaskSection from "@/app/components/task-section"
 import ProtectedRoute from "@/app/components/protected-route"
@@ -175,14 +175,14 @@ function HomeContent() {
   const upcomingCount = upcomingTasks.length
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-gray-50 dark:bg-gray-950">
+    <div className="flex min-h-screen w-full flex-col ">
       <Header onAddTask={handleAddTask} />
       <main className="flex-1 p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
             <div>
               <h2 className="text-3xl font-bold tracking-tight">My Tasks</h2>
-              <p className="text-gray-500">{"Here's what you've got on your plate."}</p>
+              <p className="">{"Here's what you've got on your plate."}</p>
             </div>
             <Button
               type="primary"
@@ -236,7 +236,7 @@ function HomeContent() {
             <TaskSection
               title="Overdue"
               icon="schedule"
-              iconColor="text-red-500"
+              iconColor=""
               count={overdueCount}
               tasks={overdueTasks}
               borderColor="border-red-500/50"
@@ -244,24 +244,24 @@ function HomeContent() {
             />
             <TaskSection
               title="Today"
-              icon="today"
-              iconColor="text-blue-500"
+              icon={<FieldTimeOutlined />}
+              iconColor=""
               count={todayCount}
               tasks={todayTasks}
               onEditTask={handleEditTask}
             />
             <TaskSection
               title="Upcoming"
-              icon="event_upcoming"
-              iconColor="text-purple-500"
+              icon={<LoadingOutlined />}
+              iconColor=""
               count={upcomingCount}
               tasks={upcomingTasks}
               onEditTask={handleEditTask}
             />
             <TaskSection
               title="Completed"
-              icon="check_circle"
-              iconColor="text-green-500"
+              icon={<CarryOutOutlined />}
+              iconColor=""
               count={completedTasks.length}
               tasks={completedTasks}
               onEditTask={handleEditTask}

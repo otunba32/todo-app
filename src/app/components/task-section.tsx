@@ -6,7 +6,7 @@ import type { Todo } from "@/app/types/todo";
 
 interface TaskSectionProps {
   title: string;
-  icon: string;
+  icon: string | React.ReactNode;
   iconColor: string;
   count: number;
   tasks: Todo[];
