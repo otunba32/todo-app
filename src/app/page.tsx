@@ -3,7 +3,6 @@
 import React from "react"
 
 import dayjs, { Dayjs } from "dayjs"
-// import type { Dayjs } from "dayjs"
 import { useState } from "react"
 import { Input, Button, Modal, Form, Select, DatePicker, Space, message } from "antd"
 import { SearchOutlined, PlusCircleOutlined, FieldTimeOutlined, CarryOutOutlined, LoadingOutlined } from "@ant-design/icons"
@@ -12,6 +11,7 @@ import TaskSection from "@/app/components/task-section"
 import ProtectedRoute from "@/app/components/protected-route"
 import { useFirebaseAuth } from "@/app/hooks/useFirebaseAuth"
 import { useFirestoreTasks } from "@/app/hooks/useFirestoreTask"
+import { useTaskReminders } from "@/app/hooks/useTaskReminders"
 import { createTask, updateTask } from "@/app/lib/firestore-service"
 import { isTaskOverdue, isTaskToday, IsTaskUpcoming } from "@/app/lib/date-utils"
 import type { TaskStatus, Taskpriority, Todo } from "@/app/types/todo"
@@ -32,6 +32,8 @@ function normalizeTaskStatus(dueDate: Dayjs): TaskStatus {
 function HomeContent() {
   const { user } = useFirebaseAuth()
   const { tasks, loading } = useFirestoreTasks(user?.uid || null)
+  useTaskReminders(tasks, user?.uid || null)
+
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all")
   const [priorityFilter, setPriorityFilter] = useState<Taskpriority  | "all">("all")
@@ -86,12 +88,10 @@ function HomeContent() {
       }
 
       setIsSubmitting(true)
-       const dueDateObj = values.dueDate as Dayjs | undefined
+      //  const dueDateObj = values.dueDate as Dayjs | undefined
       const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
 
-      const normalizedStatus = dueDateObj
-      ? normalizeTaskStatus(dueDateObj)
-      : values.status || "upcoming"
+      const normalizedStatus = dueDate ? normalizeTaskStatus(values.dueDate) : values.status || "upcoming"
 
       await createTask(user.uid, {
         title: values.title,
@@ -121,12 +121,9 @@ function HomeContent() {
       }
 
       setIsSubmitting(true)
-      const dueDateObj = values.dueDate as Dayjs | undefined
-    const dueDate = dueDateObj ? dueDateObj.format("MMM DD, YYYY") : undefined
+      const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
 
-      const normalizedStatus = dueDateObj
-      ? normalizeTaskStatus(dueDateObj)
-      : values.status || "upcoming"
+      const normalizedStatus = dueDate ? normalizeTaskStatus(values.dueDate) : values.status || "upcoming"
 
       await updateTask(editingTask.id, {
         title: values.title,
@@ -236,7 +233,7 @@ function HomeContent() {
             <TaskSection
               title="Overdue"
               icon="schedule"
-              iconColor=""
+              iconColor="text-red-500"
               count={overdueCount}
               tasks={overdueTasks}
               borderColor="border-red-500/50"
@@ -283,8 +280,25 @@ function HomeContent() {
           <Form.Item label="Task Title" name="title" rules={[{ required: true, message: "Please enter a task title" }]}>
             <Input placeholder="Enter task title" />
           </Form.Item>
-          <Form.Item label="Due Date" name="dueDate">
-            <DatePicker style={{ width: "100%" }} />
+          <Form.Item label="Due Date" name="dueDate" rules={[
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve()
+                  const selectedDate = value.toDate()
+                  const today = new Date()
+                  today.setHours(0, 0, 0, 0)
+                  if (selectedDate < today) {
+                    return Promise.reject(new Error("Due date cannot be in the past"))
+                  }
+                  return Promise.resolve()
+                },
+              },
+            ]}>
+            <DatePicker style={{ width: "100%" }} disabledDate={(current) => {
+                if (!current) return false
+                const today = dayjs().startOf("day")
+                return current.isBefore(today)
+              }}/>
           </Form.Item>
           <Form.Item label="Priority" name="priority" initialValue="medium">
             <Select
@@ -320,8 +334,25 @@ function HomeContent() {
           <Form.Item label="Task Title" name="title" rules={[{ required: true, message: "Please enter a task title" }]}>
             <Input placeholder="Enter task title" />
           </Form.Item>
-          <Form.Item label="Due Date" name="dueDate">
-            <DatePicker style={{ width: "100%" }} />
+          <Form.Item label="Due Date" name="dueDate" rules={[
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve()
+                  const selectedDate = value.toDate()
+                  const today = new Date()
+                  today.setHours(0, 0, 0, 0)
+                  if (selectedDate < today) {
+                    return Promise.reject(new Error("Due date cannot be in the past"))
+                  }
+                  return Promise.resolve()
+                },
+              },
+            ]}>
+            <DatePicker style={{ width: "100%" }}  disabledDate={(current) => {
+                if (!current) return false
+                const today = dayjs().startOf("day")
+                return current.isBefore(today)
+              }}/>
           </Form.Item>
           <Form.Item label="Priority" name="priority">
             <Select
