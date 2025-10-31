@@ -87,7 +87,7 @@ export default function LoginPage() {
             </Link>
           </div>
           <div className="text-gray-600 dark:text-gray-400">
-            Don't have an account?{" "}
+            {`Don't have an account`}?
             <Link href="/signup" className="text-blue-600 hover:text-blue-700 dark:text-blue-400 font-semibold">
               Sign up
             </Link>
