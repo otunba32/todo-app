@@ -2,10 +2,12 @@
 
 import { Card, Checkbox, Tag, Dropdown, Button, Space, message } from "antd"
 import { MoreOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons"
-import { toggleTaskCompletion, deleteTask } from "../lib/firestore-service"
-import type { Todo } from "../types/todo"
+import { updateTask, deleteTask } from "../lib/firestore-service"
+import { calculateTaskStatus } from "../lib/date-utils"
+import type { TaskStatus, Todo } from "../types/todo"
 import type { MenuProps } from "antd"
 import { useState } from "react"
+// import { useApp } from "antd/es/app"
 
 interface TaskCardProps {
   task: Todo
@@ -18,15 +20,32 @@ const priorityColors = {
   low: "green",
 }
 
+const statusColors = {
+  Expired: "red",
+  Overdue: "red",
+  today: "blue",
+  upcoming: "purple",
+  completed: "green",
+  unattended: "orange"
+}
+
 export default function TaskCard({ task, onEdit }: TaskCardProps) {
+  // const { message } = useApp()
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleToggle = async () => {
     try {
-      await toggleTaskCompletion(task.id, !task.completed)
-      message.success(task.completed ? "Task marked as incomplete" : "Task marked as complete")
+      const newCompletedStatus = !task.completed
+      const newStatus = calculateTaskStatus(task.dueDate, newCompletedStatus)
+
+      await updateTask(task.id, {
+        completed: newCompletedStatus,
+        status: newStatus as TaskStatus,
+      })
+
+      message.success(newCompletedStatus ? "Task marked as complete" : "Task marked as incomplete")
     } catch (error) {
-      console.error("[v0] Error toggling task:", error)
+      console.error(" Error toggling task:", error)
       message.error("Failed to update task")
     }
   }
@@ -37,7 +56,7 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
       await deleteTask(task.id)
       message.success("Task deleted successfully")
     } catch (error) {
-      console.error("[v0] Error deleting task:", error)
+      console.error("Error deleting task:", error)
       message.error("Failed to delete task")
     } finally {
       setIsDeleting(false)
@@ -87,13 +106,16 @@ export default function TaskCard({ task, onEdit }: TaskCardProps) {
         </div>
         <Space>
           {task.completed ? (
-            <Tag>Completed</Tag>
+            <Tag color={statusColors.completed}>Completed</Tag>
           ) : (
-            task.priority && (
-              <Tag color={priorityColors[task.priority]}>
-                {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
-              </Tag>
-            )
+            <>
+              <Tag color={statusColors[task.status as keyof typeof statusColors] || "default"}>{task.status}</Tag>
+              {task.priority && (
+                <Tag color={priorityColors[task.priority]}>
+                  {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                </Tag>
+              )}
+            </>
           )}
           <Dropdown menu={{ items: menuItems, onClick: (e) => handleMenuClick(e.key) }} trigger={["click"]}>
             <Button type="text" shape="circle" icon={<MoreOutlined />} loading={isDeleting} />

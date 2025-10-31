@@ -7,6 +7,7 @@ import { auth } from "@/app/firebase/config"
 import Link from "next/link"
 import { Form, Input, Button, Card, message, Spin } from "antd"
 import { MailOutlined, LockOutlined, UserOutlined } from "@ant-design/icons"
+import { FirebaseError } from "firebase/app"
 
 export default function SignupPage() {
   const router = useRouter()
@@ -20,22 +21,26 @@ export default function SignupPage() {
     }
 
     setIsLoading(true)
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password)
-      await updateProfile(userCredential.user, { displayName: values.name })
-      message.success("Account created successfully!")
-      router.push("/")
-    } catch (error: any) {
-      const errorMessage =
-        error.code === "auth/email-already-in-use"
-          ? "Email already in use"
-          : error.code === "auth/weak-password"
-            ? "Password is too weak"
-            : "Signup failed. Please try again."
-      message.error(errorMessage)
-    } finally {
-      setIsLoading(false)
+try {
+  const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password)
+  await updateProfile(userCredential.user, { displayName: values.name })
+  message.success("Account created successfully!")
+  router.push("/")
+} catch (error: unknown) {
+  let errorMessage = "Signup failed. Please try again."
+
+  if (error instanceof FirebaseError) {
+    if (error.code === "auth/email-already-in-use") {
+      errorMessage = "Email already in use"
+    } else if (error.code === "auth/weak-password") {
+      errorMessage = "Password is too weak"
     }
+  }
+
+  message.error(errorMessage)
+} finally {
+  setIsLoading(false)
+}
   }
 
   return (

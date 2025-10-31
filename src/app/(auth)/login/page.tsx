@@ -1,11 +1,13 @@
 "use client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 
+import { FirebaseError } from "firebase/app"
 import { signInWithEmailAndPassword } from "firebase/auth"
 import { auth } from "@/app/firebase/config"
-import Link from "next/link"
-import { Form, Input, Button, Card, message, Spin } from "antd"
+
+import { Form, Input, Button, Card, Spin, App } from "antd"
 import { MailOutlined, LockOutlined } from "@ant-design/icons"
 
 export default function LoginPage() {
@@ -13,20 +15,29 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [form] = Form.useForm()
 
+  // ✅ Correct AntD message API usage
+  const { message } = App.useApp()
+
   const handleLogin = async (values: { email: string; password: string }) => {
     setIsLoading(true)
+
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password)
       message.success("Login successful!")
       router.push("/")
-    } catch (error: any) {
-      const errorMessage =
-        error.code === "auth/user-not-found"
-          ? "User not found"
-          : error.code === "auth/wrong-password"
+    } catch (error: unknown) {
+      if (error instanceof FirebaseError) {
+        const errorMessage =
+          error.code === "auth/user-not-found"
+            ? "User not found"
+            : error.code === "auth/wrong-password"
             ? "Incorrect password"
             : "Login failed. Please try again."
-      message.error(errorMessage)
+
+        message.error(errorMessage)
+      } else {
+        message.error("An unexpected error occurred")
+      }
     } finally {
       setIsLoading(false)
     }

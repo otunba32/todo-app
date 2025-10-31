@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { ConfigProvider, theme } from "antd"
+import { ConfigProvider, theme, App } from "antd"
 import { useState, useEffect } from "react"
 import { ReduxProvider } from "@/app/components/redux-provider"
 
@@ -44,7 +44,10 @@ export default function ClientLayout({
           },
         }}
       >
-        {children}
+        {/* ✅ Provide AntD Message + Modal + Notification context */}
+        <App>
+          {children}
+        </App>
       </ConfigProvider>
     </ReduxProvider>
   )

@@ -5,7 +5,7 @@ export interface NotificationOptions {
     title: string
     description?: string
     type?: "success" | "info" | "warning" | "error"
-    duration: number
+    duration?: number
 }
 
 // In-app toast notification
@@ -41,7 +41,7 @@ export const getEmailReminderPreference = (userId: string): boolean => {
 export const setEmailReminderPreference = (userId: string, enabled: boolean) => {
     try {
         const preferences = {
-            emailReminders: enabled,
+            emailReminder: enabled,
             updatedAt: new Date().toISOString(),
         }
         localStorage.setItem(`reminder-prefs-${userId}`, JSON.stringify(preferences))

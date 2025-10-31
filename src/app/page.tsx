@@ -5,7 +5,7 @@ import React from "react"
 import dayjs, { Dayjs } from "dayjs"
 import { useState } from "react"
 import { Input, Button, Modal, Form, Select, DatePicker, Space, message } from "antd"
-import { SearchOutlined, PlusCircleOutlined, FieldTimeOutlined, CarryOutOutlined, LoadingOutlined } from "@ant-design/icons"
+import { SearchOutlined, PlusCircleOutlined, FieldTimeOutlined, CarryOutOutlined, LoadingOutlined, CloseCircleOutlined, WarningOutlined } from "@ant-design/icons"
 import Header from "@/app/components/header"
 import TaskSection from "@/app/components/task-section"
 import ProtectedRoute from "@/app/components/protected-route"
@@ -23,7 +23,7 @@ function normalizeTaskStatus(dueDate: Dayjs): TaskStatus {
   const isToday = date.toDateString() === today.toDateString()
   const isUpcoming = date > today
 
-  if (isOverdue) return "Overdue"
+  if (isOverdue) return "Expired"
   if (isToday) return "today"
   if (isUpcoming) return "upcoming"
   return "upcoming"
@@ -47,8 +47,8 @@ function HomeContent() {
   const updateOverdueTasks = async () => {
     for (const task of tasks) {
       if (!task.completed && task.dueDate && task.status !== "completed") {
-        if (isTaskOverdue(task.dueDate, task.completed) && task.status !== "Overdue") {
-          await updateTask(task.id, { status: "Overdue" })
+        if (isTaskOverdue(task.dueDate, task.completed) && task.status !== "Expired") {
+          await updateTask(task.id, { status: "Expired" })
         } else if (isTaskToday(task.dueDate, task.completed) && task.status !== "today") {
           await updateTask(task.id, { status: "today" })
         } else if (IsTaskUpcoming(task.dueDate, task.completed) && task.status !== "upcoming") {
@@ -88,7 +88,6 @@ function HomeContent() {
       }
 
       setIsSubmitting(true)
-      //  const dueDateObj = values.dueDate as Dayjs | undefined
       const dueDate = values.dueDate ? (values.dueDate as Dayjs).format("MMM DD, YYYY") : undefined
 
       const normalizedStatus = dueDate ? normalizeTaskStatus(values.dueDate) : values.status || "upcoming"
@@ -162,12 +161,13 @@ function HomeContent() {
     return matchesSearch && matchesStatus && matchesPriority
   })
 
-  const overdueTasks = filteredTodos.filter((t) => t.status === "Overdue")
+  
+  const expiredTasks = filteredTodos.filter((t) => t.status === "Expired")
   const todayTasks = filteredTodos.filter((t) => t.status === "today")
   const upcomingTasks = filteredTodos.filter((t) => t.status === "upcoming")
   const completedTasks = filteredTodos.filter((t) => t.status === "completed")
 
-  const overdueCount = overdueTasks.length
+  const expiredCount = expiredTasks.length
   const todayCount = todayTasks.length
   const upcomingCount = upcomingTasks.length
 
@@ -209,9 +209,9 @@ function HomeContent() {
                 style={{ width: 150 }}
                 options={[
                   { value: "all", label: "All Status" },
-                  { value: "Overdue", label: "Overdue" },
                   { value: "today", label: "Today" },
                   { value: "upcoming", label: "Upcoming" },
+                  { value: "Expired", label: "Expired" },
                 ]}
               />
               <Select
@@ -230,18 +230,10 @@ function HomeContent() {
           </div>
 
           <div className="space-y-6">
-            <TaskSection
-              title="Overdue"
-              icon="schedule"
-              iconColor="text-red-500"
-              count={overdueCount}
-              tasks={overdueTasks}
-              borderColor="border-red-500/50"
-              onEditTask={handleEditTask}
-            />
+            
             <TaskSection
               title="Today"
-              icon={<FieldTimeOutlined />}
+              icon={<FieldTimeOutlined style={{ color: "purple"}}/>}
               iconColor=""
               count={todayCount}
               tasks={todayTasks}
@@ -249,7 +241,7 @@ function HomeContent() {
             />
             <TaskSection
               title="Upcoming"
-              icon={<LoadingOutlined />}
+              icon={<LoadingOutlined style={{ color: "yellow"}}/>}
               iconColor=""
               count={upcomingCount}
               tasks={upcomingTasks}
@@ -257,10 +249,19 @@ function HomeContent() {
             />
             <TaskSection
               title="Completed"
-              icon={<CarryOutOutlined />}
-              iconColor=""
+              icon={<CarryOutOutlined style={{ color: "green"}}/>}
+              iconColor="text-green-500"
               count={completedTasks.length}
               tasks={completedTasks}
+              onEditTask={handleEditTask}
+            />
+            <TaskSection
+              title="Expired"
+              icon={<CloseCircleOutlined style={{ color: "red"}}/>}
+              iconColor="text-red-600"
+              count={expiredCount}
+              tasks={expiredTasks}
+              borderColor="border-red-500/50"
               onEditTask={handleEditTask}
             />
           </div>

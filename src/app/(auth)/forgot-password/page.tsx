@@ -3,28 +3,36 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { FirebaseError } from "firebase/app";
 import { sendPasswordResetEmail } from "firebase/auth"
 import { auth } from "@/app/firebase/config"
-import { Form, Input, Button, Card, message, Spin } from "antd"
+import { Form, Input, Button, Card, Spin, App } from "antd"
 import { MailOutlined } from "@ant-design/icons"
 
 export default function ForgotPasswordPage() {
   const router = useRouter()
   const [form] = Form.useForm()
-  const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(false)
+  const { message } = App.useApp()
 
   const handleSendReset = async (values: { email: string }) => {
     try {
       setLoading(true)
       await sendPasswordResetEmail(auth, values.email)
+      
       message.success("Password reset link sent to your email!")
-      // Redirect to login after successful email send
       setTimeout(() => router.push("/login"), 2000)
-    } catch (error: any) {
-      const errorMessage =
-        error.code === "auth/user-not-found" ? "User not found" : "Failed to send reset link. Please try again."
-      message.error(errorMessage)
+    } catch (error) {
+      if (error instanceof FirebaseError) {
+        const errorMessage =
+          error.code === "auth/user-not-found"
+            ? "User not found"
+            : "Failed to send reset link. Please try again."
+
+        message.error(errorMessage)
+      } else {
+        message.error("Unexpected error, please try again.")
+      }
     } finally {
       setLoading(false)
     }
